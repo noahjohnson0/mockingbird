@@ -1510,7 +1510,7 @@ function applyLiveDevices(devices, entities) {
     overlay.labelEl.textContent =
       `${displayName} · ${e.n_tracks} tracks` +
       (sigma != null ? ` · σ=${(sigma*100).toFixed(0)}cm` : '');
-    overlay.labelEl.style.display = showAllLabels ? '' : 'none';
+    overlay.labelEl.style.visibility = showAllLabels ? '' : 'hidden';
   }
   // Individual tracks (always rendered)
   for (const d of devices) {
@@ -1521,7 +1521,7 @@ function applyLiveDevices(devices, entities) {
     entry.nLeaves = d.n_leaves;
     entry.lastDevice = d;
     entry.labelEl.textContent = deviceLabelText(d, d.rssi_max);
-    entry.labelEl.style.display = deviceLabelShouldShow() ? '' : 'none';
+    entry.labelEl.style.visibility = deviceLabelShouldShow() ? '' : 'hidden';
     styleLabelForKey(entry.labelEl, d.track_id);
     pushTrailPoint(entry, d);
     updateTrailGeometry(entry, entry.clientTrail, entry.color);
@@ -1540,16 +1540,19 @@ function applyLiveDevices(devices, entities) {
 // Walk the existing track meshes and refresh label visibility + text.
 // Called when "show labels" is toggled or a name override is typed —
 // avoids waiting for the next poll for the change to take effect.
+// Labels are hidden with `visibility`, not `display`: CSS2DRenderer rewrites
+// each label's style.display on every frame (frustum culling), which undid
+// the old display:none toggle.
 function refreshDeviceLabels() {
   for (const [tid, e] of deviceByTrack) {
     if (e.lastDevice) e.labelEl.textContent = deviceLabelText(e.lastDevice, e.rssi);
-    e.labelEl.style.display = deviceLabelShouldShow() ? '' : 'none';
+    e.labelEl.style.visibility = deviceLabelShouldShow() ? '' : 'hidden';
     styleLabelForKey(e.labelEl, tid);
   }
   // ALSO toggle leaf labels — the user expects "Show labels in 3D" to
   // apply to everything in the scene, not just devices.
   for (const [name, entry] of leavesByName) {
-    if (entry.labelEl) entry.labelEl.style.display = deviceLabelShouldShow() ? '' : 'none';
+    if (entry.labelEl) entry.labelEl.style.visibility = deviceLabelShouldShow() ? '' : 'hidden';
   }
 }
 
@@ -2023,6 +2026,7 @@ function renderLeaves(leaves) {
     entry.labelEl.textContent = `${leaf.leaf.replace('mockingbird-', '')}${suffix}`;
     entry.labelEl.style.opacity = positioned ? 1 : 0.65;
     entry.labelEl.style.borderStyle = positioned ? 'solid' : 'dashed';
+    entry.labelEl.style.visibility = deviceLabelShouldShow() ? '' : 'hidden';
   });
 }
 
@@ -2326,9 +2330,11 @@ function ensureEntityRow(e) {
     liveEntityRowByID.set(e.entity_id, row);
   }
   // Refresh per-tick text bits (NEVER touch the input)
-  const cov = e.cov || [[0,0,0]]*3;
-  const sigma = Math.sqrt(Math.max(0, (cov[0][0] + cov[1][1] + cov[2][2]) / 3));
-  row.querySelector('.dev-rssi').textContent = `σ=${(sigma*100).toFixed(0)}cm`;
+  // cov is null until ≥2 member tracks have an MLE fix; `[[0,0,0]]*3` was NaN
+  // and threw here, failing the whole poll.
+  const cov = e.cov;
+  const sigma = cov ? Math.sqrt(Math.max(0, (cov[0][0] + cov[1][1] + cov[2][2]) / 3)) : null;
+  row.querySelector('.dev-rssi').textContent = sigma != null ? `σ=${(sigma*100).toFixed(0)}cm` : 'σ=—';
   row.querySelector('.dev-n').textContent = `${e.n_tracks}T`;
   return row;
 }
