@@ -1,0 +1,19 @@
+# Build artifacts
+build/
+
+# Credentials, never commit
+*.pem
+*.key
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Python caches
+__pycache__/
+*.pyc
+.venv-test/
