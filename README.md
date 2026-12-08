@@ -85,8 +85,33 @@ scripts/
   flash-leaf-queue.sh              OTA-flash one leaf and confirm its version
   analyze_ble_db.py                summary report over a time window of the DB
   eda/                             data-analysis scripts over the collector DB
+demo/                              in-browser demo: simulated room + JS ports of the estimator
 tests/                             pytest: wire format, path loss, MLE, Kalman, EDA scripts
 ```
+
+## In-browser demo
+
+`demo/` builds a copy of `services/dashboard.html` that runs with no
+hardware. The page's `fetch('/api/...')` calls are answered in the
+browser by JavaScript ports of the dashboard backend,
+`mockingbird_calibration.py` (path-loss fit, MLE multilateration) and
+`mockingbird_tracks.py` (MAC-rotation tracking, Kalman filter, entity
+clustering). The ports keep the Python constants and control flow.
+
+The observations come from a simulated 4 x 4 x 2.5 m room
+(`demo/sim/world.js`): 8 leaves at the corners, people walking with
+phones, watches, earbuds and tags, fixed devices, neighbors' devices
+behind the walls, MAC rotation, multipath shadowing and fading. A
+"ground truth" toggle draws the true device positions.
+
+```bash
+make demo-serve    # build and serve on http://127.0.0.1:8766
+make demo-check    # estimator error against the simulated ground truth
+```
+
+`demo/build.py --base /some/path/` sets the URL prefix for the vendored
+three.js files when the page is served from a path without a trailing
+slash.
 
 ## Running the tests
 

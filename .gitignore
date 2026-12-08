@@ -17,3 +17,6 @@ build/
 __pycache__/
 *.pyc
 .venv-test/
+
+# Demo build output
+demo/dist/
